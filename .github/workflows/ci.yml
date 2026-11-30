@@ -107,7 +107,9 @@ jobs:
           # gate passed a run whose macOS suite never executed a step. The run's own job
           # records are the authority. Every one must have succeeded, and every platform must
           # appear, because an empty list would satisfy "all succeeded" vacuously.
-          rows=$(gh api "repos/{owner}/{repo}/actions/runs/$RUN_ID/jobs" --paginate \
+          # No {owner}/{repo} placeholders here: this job checks nothing out, so gh cannot infer the
+          # repository from a working directory and the call fails before returning any rows.
+          rows=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" --paginate \
                    --jq '.jobs[] | select(.name != "All suites") | "\(.conclusion)\t\(.name)"')
           if [ -z "$rows" ]; then
             echo '::error::no job records visible; refusing to pass on an empty list'

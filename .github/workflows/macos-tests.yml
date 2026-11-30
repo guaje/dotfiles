@@ -134,7 +134,15 @@ jobs:
           set -euo pipefail
           chezmoi cat ~/.zshrc | grep -q 'herdr/scripts/herdr-sync-hook.sh'
           chezmoi cat ~/.zshrc | grep -q 'HERDR_HIST_SEED='
-          chezmoi cat ~/.bashrc | grep -q 'herdr/scripts/herdr-sync-hook.sh'
+          # .bashrc is ignored on macOS by .chezmoiignore, so `chezmoi cat ~/.bashrc` is a
+          # chezmoi error here, not an empty file, and pipefail takes the whole step down.
+          # Ask whether the target is managed before asserting on it; the linux job covers
+          # that branch because .bashrc *is* managed there.
+          if chezmoi managed --include=files | grep -qx '.bashrc'; then
+            chezmoi cat ~/.bashrc | grep -q 'herdr/scripts/herdr-sync-hook.sh'
+          else
+            echo '::notice::.bashrc is unmanaged on this OS, so the bash branch is asserted on Linux and Termux only'
+          fi
           cfg="$(chezmoi cat ~/.config/herdr/config.toml)"
           if printf '%s\n' "$cfg" | grep -q '{{ .chezmoi'; then
             echo "unrendered template left in config.toml"; exit 1
